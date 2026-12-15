@@ -1,0 +1,20 @@
+{
+  "Id": "whale-dialogue",
+  "Name": "鲸语 · 对话风格",
+  "Author": "Whale Dialogue contributors",
+  "Version": "0.1.0",
+  "MinAppVersion": "4.2.2",
+  "Description": "根据当下氛围与说话对象选择表达技巧，保留角色卡。默认只增强提示，可选多条回复。请勿与情绪对话私有版同时启用。",
+  "ResultLabel": "对话风格诊断",
+  "Api": 4,
+  "Kind": "message",
+  "Hooks": [
+    "chat.prompt",
+    "chat.reply",
+    "tool.run"
+  ],
+  "Permissions": [
+    "system.full"
+  ],
+  "ExecutionTimeoutMs": 3000
+}
