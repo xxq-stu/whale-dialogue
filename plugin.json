@@ -2,9 +2,9 @@
   "Id": "whale-dialogue",
   "Name": "鲸语 · 对话风格",
   "Author": "Whale Dialogue contributors",
-  "Version": "0.1.0",
+  "Version": "0.2.1",
   "MinAppVersion": "4.2.2",
-  "Description": "根据当下氛围与说话对象选择表达技巧，保留角色卡。默认只增强提示，可选多条回复。请勿与情绪对话私有版同时启用。",
+  "Description": "按本轮情绪、角色反应和说话对象协调语气与分段。支持表情语境和本地回放。请勿与私有版同时启用。",
   "ResultLabel": "对话风格诊断",
   "Api": 4,
   "Kind": "message",
@@ -16,5 +16,28 @@
   "Permissions": [
     "system.full"
   ],
-  "ExecutionTimeoutMs": 3000
+  "ExecutionTimeoutMs": 3000,
+  "Settings": [
+    {
+      "Key": "debug",
+      "Name": "本机决策记录",
+      "Type": "boolean",
+      "Default": false,
+      "Description": "仅保留分类和时间，不含聊天原文。"
+    },
+    {
+      "Key": "split",
+      "Name": "启用分段建议",
+      "Type": "boolean",
+      "Default": false,
+      "Description": "宿主需支持多条消息。"
+    },
+    {
+      "Key": "techniques",
+      "Name": "补充表达技巧",
+      "Type": "boolean",
+      "Default": true,
+      "Description": "低频使用适合当前语境的技巧。"
+    }
+  ]
 }

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>鲸语 · 对话调试台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f7;color:#162f39;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+header{background:#103440;color:white}header>div,main{width:min(1140px,94%);margin:auto}header>div,.row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header>div{padding:19px 0;justify-content:space-between}strong{font-size:19px}small,.sub{color:#536c79;font-size:13px}header small{color:#9ed8d4}nav{gap:6px}
+h1{font-size:26px;margin:26px 0 4px}h2{font-size:17px;margin:0 0 14px}p{margin:5px 0 18px}
+button,textarea,select{font:inherit;color:inherit;border:1px solid #cbdadc;border-radius:9px;padding:8px 12px;background:white}button,select,input{cursor:pointer}button:hover,select:hover{border-color:#128479}
+button.primary,nav button.active{background:#10756e;color:white;border-color:#10756e}nav button{background:transparent;color:#d4e6e8;border:1px solid transparent}
+button:focus-visible,textarea:focus,select:focus{outline:3px solid #60bfad}input{accent-color:#15766d}
+.grid{display:grid;grid-template-columns:minmax(310px,0.9fr) minmax(380px,1.35fr);gap:18px;align-items:start}
+section,.card{background:white;padding:22px;border-radius:16px;border:1px solid #dde6e8;box-shadow:0 3px 9px #19363c04}
+textarea{width:100%;min-height:180px;resize:vertical;line-height:1.85;padding:12px;background:#f9fbfc;display:block;margin:12px 0}
+label{display:inline-flex;align-items:center;gap:4px;font-size:14px}select{max-width:100%;flex:1;min-width:0}
+.bar{background:#e4ecef;height:9px;border-radius:10px;overflow:hidden;margin:10px 0 20px}.bar div{height:100%;background:#0b9185}
+.between{justify-content:space-between}.space{margin-top:18px}.stat{flex:1;min-width:115px}.stat b{display:block;font-size:18px;padding-top:4px}
+#metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stat{background:#f4f8f8;border-radius:10px;padding:12px}
+.tag{display:inline-block;background:#e2f4ed;color:#11645c;border-radius:6px;font-size:13px;padding:4px 9px}
+#turns{display:flex;gap:7px;overflow:auto;padding:6px 3px 12px}#turns button{white-space:nowrap;font-size:14px}
+#turns .active{color:white;background:#153c49;border-color:#153c49}.muted{color:#5b727d}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}th,td{padding:10px;border-bottom:1px solid #e7eff0}th{font-weight:500;color:#56717c;background:#f5f8f9}
+.scroll{overflow:auto}td{white-space:nowrap}.note{font-size:13px;color:#526e7a;margin:16px 0}
+#hint{padding:10px 14px;border-left:3px solid #da9449;background:#fff7e9;margin:16px 0 0}
+footer{font-size:13px;color:#5a737c;margin:20px 0 40px} [hidden]{display:none!important}
+@media(max-width:800px){.grid{grid-template-columns:1fr}section{padding:16px}#metrics{grid-template-columns:1fr 1fr}h1{font-size:22px}header>div{padding:12px 0}.row{gap:8px}}
+</style>
+<header><div><div class="row"><svg width="35" height="34" viewBox="0 0 38 34" aria-hidden="true"><path fill="#73d8c5" d="M2 12Q7 16 14 14Q28 4 33 14Q37 24 24 28Q7 30 2 12M14 13Q13 1 3 3Q3 10 14 13M14 13Q14 2 23 1Q24 10 14 13"/><circle fill="#103440" cx="27" cy="17" r="2"/></svg><strong>鲸语</strong><small>对话调试台　v{{VERSION}}</small></div>
+<nav><button id="demo" class="active">模拟回放</button><button id="live">本机记录</button></nav></div></header>
+<main>
+<h1 id="title">这一轮，怎么接话？</h1><p class="muted" id="lead">按发言顺序回放，比较三种配置。只显示判断结果，不调用模型或发送消息。</p>
+<div class="grid">
+<section>
+<div id="editor"><h2>对话样本</h2><div class="row"><select id="sample" aria-label="选择示例"></select><button id="reset">重置</button></div>
+<textarea id="lines" aria-label="对话内容" maxlength="12000" spellcheck="false"></textarea>
+<div class="sub">每行一句。用 A、B 区分群友，R 代表角色。用 A&gt;B 明确谁对谁说。最多回放最近 40 行，每行限 1200 字。</div>
+<div class="row space"><label><input id="group" type="checkbox">群聊</label><label><input id="close" type="checkbox">亲密私聊</label><label><input id="split" type="checkbox" checked>多条建议</label></div>
+<div class="row space"><button class="primary" id="run">回放对话</button><button id="clear">清空</button></div></div>
+<div id="local" hidden><h2>插件运行记录</h2><p class="sub">按时间倒序，最多 16 轮，保留 15 分钟。这里的数量是计划上限，微信送达情况需要另行核对。</p><div class="row"><button id="refresh" class="primary">刷新</button><button id="forget">清空调试记录</button></div><p id="connection" class="note"></p></div>
+</section>
+<section>
+<div class="row between"><h2 style="margin:0">本轮决策</h2><small id="badge"></small></div>
+<div id="turns" class="space"></div><div id="empty" class="note" hidden></div>
+<div id="detail">
+<div class="row between space"><span id="tone"></span><b id="score"></b></div>
+<div class="bar"><div id="fill"></div></div>
+<div id="metrics"></div>
+<div id="rules" class="row space"></div><div id="hint" class="sub"></div></div>
+</section></div>
+<section id="compare" class="space"><h2>同一轮的配置对照</h2><div class="scroll"><table><thead><tr><th>模式</th><th>语气</th><th>沟通目的</th><th>分段建议</th><th>补充技巧</th></tr></thead><tbody id="table"></tbody></table></div>
+<div class="sub space">技巧按场合低频启用。两列相同也很正常，基础判断会优先于修辞。关闭时由宿主自行处理。</div></section>
+<footer>强度为规则估计值，无法测量真实心理状态。回放样本只在本页处理，刷新即清除。</footer></main>
+<script>
+'use strict';
+/* CORE */
+const $=id=>document.getElementById(id);
+const samples=[
+ ['玩笑转倾诉','A: 哈哈今天运气真好\nR>A: 抽到什么了？\nA: 又没考过😂\nR>A: 这次明明准备了好久啊\nA: 🥲',false],
+ ['表情和提问','A: 😂\nR>A: 你也笑了吧\nA: 那这个😂是什么意思？',false],
+ ['群聊里的发言对象','A>B: 你做哪一行？\nB>A: 设计呀\nA>R: 你觉得做设计难吗？',true],
+ ['认真讨论和纠正','A: 为什么城市需要更多公园？\nR>A: 下班能有地方走走呀\nA: 你理解错了，我问的是维护成本\nA: 我还没说完',false],
+ ['好消息','A: 明天出成绩，有点紧张\nR>A: 今天先早点睡\nA: 啊啊啊我准备了三个月终于考过了！！！🎉',false]
+];
+const words={skip:'跳过',off:'交给宿主',plain:'日常',quiet:'轻声回应',play:'接梗',care:'关心',up:'雀跃',close:'亲昵',think:'认真讨论',pause:'让出话头',fix:'澄清',formal:'正式',firm:'坚定',art:'描写',reflect:'沉思',warm:'温和'};
+const iconWords={inline:'随文语气',reaction:'接住反应',explain:'解释含义',none:'无'};
+const el=(tag,s,cls='')=>{const e=document.createElement(tag);e.textContent=s;e.className=cls;return e};
+let rows=[],online=false;
+const count=d=>!d.count?'—':d.multi?'至多 '+d.count+' 条':d.count===1?'单条':'宿主处理';
+function draw(i){
+ const r=rows[i],d=online?r:r?.full;
+ $('detail').hidden=!d;$('empty').hidden=!!d;$('compare').hidden=online||!r;
+ $('empty').textContent=online?'暂无可显示的本机记录。':'输入一条有效的群友或私聊消息，再点回放。';
+ $('badge').textContent=online?'本机 · 脱敏':'模拟 · 完整引导';
+ $('turns').replaceChildren(...rows.map((q,k)=>{
+   const b=el('button',online?new Date(q.at).toLocaleTimeString('zh-CN',{hour12:false}):'第 '+q.turn+' 句 · '+q.who,i===k?'active':'');
+   b.onclick=()=>draw(k);return b;
+ }));
+ if(!d)return;
+ $('turns').children[i]?.scrollIntoView({block:'nearest',inline:'nearest'});
+ $('score').textContent='强度 '+(d.intensity||0)+' / 100';$('fill').style.width=(d.intensity||0)+'%';
+ $('tone').textContent=(d.channel||'')+' · '+(words[d.tone]||'—');
+ const items=[['发言对象',d.target],['对方情绪',d.counterpart],['角色反应',d.own],['沟通目的',d.intent],['表情处理',iconWords[d.emoji]],['分段建议',count(d)],['玩笑',d.joke?'可选':'收住'],['表情包',d.sticker?'可选':'不用'],['补充技巧',d.accent?'#'+d.accent:'未选用']];
+ $('metrics').replaceChildren(...items.map(([k,v])=>{const n=el('div','','stat');n.append(el('small',k),el('b',v||'—'));return n}));
+ $('rules').replaceChildren(...d.rules.map(s=>el('span',s,'tag')));
+ $('hint').textContent=({reaction:'回应上一句的情绪，不解说图案。',inline:'以文字中的事情为主，表情只提供语气线索。',explain:'用户明确询问，可以简短解释。'})[d.emoji]||focus[d.tone]||'本轮由宿主决定。';
+ if(!online)$('table').replaceChildren(...['off','base','full'].map((k,j)=>{
+   const q=r[k],tr=el('tr','');
+   for(const val of [['关闭插件','基础引导','完整引导'][j],words[q.tone],q.intent||'—',count(q),q.accent?'#'+q.accent:'—'])tr.append(el('td',val));return tr;
+ }));
+}
+function run(){
+ const group=$('group').checked;$('close').disabled=group;
+ const lines=$('lines').value.split('\n').map(s=>{
+  const m=/^\s*([ABR])(?:\s*>\s*([ABR]))?\s*[:：]\s*(.*)$/iu.exec(s);
+  const id=x=>x?.toUpperCase()==='R'?'bot':x?.toUpperCase();
+  return m?{who:id(m[1]),to:id(m[2]),text:m[3]}:{text:s};
+ });
+ rows=replay({lines,group,close:$('close').checked,split:$('split').checked});draw(rows.length-1);
+}
+function reset(){
+ const [,text,group]=samples[$('sample').selectedIndex];
+ $('lines').value=text;$('group').checked=group;$('close').checked=false;$('split').checked=true;run();
+}
+async function refresh(clear=false){
+ rows=[];draw(0);$('connection').textContent='正在读取本机记录…';
+ if(!/^http:$/.test(location.protocol)||location.hostname!=='127.0.0.1'){
+   $('connection').textContent='当前是独立离线版。使用本机启动脚本打开后，可从鲸鲸读取调试记录。';return;
+ }
+ try{
+   const res=await fetch('./records',{method:'POST',headers:{'X-Whale-Panel':'1'},body:clear?'clear':'read',cache:'no-store'});
+   if(!res.ok)throw Error();
+   const data=await res.json();
+   if(!online)return;
+   rows=data.records;$('connection').textContent=data.disabled?'当前插件未开启调试记录。':'已连接 · v'+data.version+' · '+rows.length+' 轮';draw(0);
+ }catch{$('connection').textContent='无法连接。请确认鲸鲸内核在线并且插件已经启用。'}
+}
+function tab(live){
+ online=live;$('demo').classList.toggle('active',!live);$('live').classList.toggle('active',live);
+ $('local').hidden=!live;$('editor').hidden=live;
+ $('title').textContent=live?'本机最近的决策':'这一轮，怎么接话？';
+ $('lead').textContent=live?'只显示分类和建议，不展示消息原文、昵称或账号。':'按发言顺序回放，比较三种配置。只显示判断结果，不调用模型或发送消息。';
+ if(live)refresh();else run();
+}
+samples.forEach(s=>$('sample').append(el('option',s[0])));
+$('demo').onclick=()=>tab(false);$('live').onclick=()=>tab(true);
+$('refresh').onclick=()=>refresh();$('forget').onclick=()=>refresh(true);
+$('sample').onchange=$('reset').onclick=reset;$('run').onclick=run;
+$('clear').onclick=()=>{$('lines').value='';run()};
+for(const id of ['group','close','split'])$(id).onchange=run;
+reset();
+</script></html>

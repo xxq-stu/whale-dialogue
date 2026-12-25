@@ -64,12 +64,14 @@ function accentFor(x,z){
   buckets.push({c,points});
  }
  if(!buckets.length)return null;
- const seed=createHash('sha256').update(JSON.stringify([x.scope||'',seq,t])).digest();
- buckets.sort((l,h)=>h.points-l.points||seed[l.c.id%31]-seed[h.c.id%31]);
+ let seed=2166136261;
+ for(const ch of JSON.stringify([seq,t]))seed=Math.imul(seed^ch.codePointAt(0),16777619)>>>0;
+ const rank=id=>Math.imul(seed^id,2654435761)>>>0;
+ buckets.sort((l,h)=>h.points-l.points||rank(l.c.id)-rank(h.c.id));
  const {c,points}=buckets[0];
  let chance=points>=7?52:points>=5?29:points>=4?16:points>=2?8:4;
  if(continuing&&previous.accent)chance=Math.floor(chance/4);
  if(group)chance=Math.ceil(chance*.65);
  if(gentle)chance=Math.min(chance,18);
- return seed.readUInt32BE(0)%100<chance?c:null;
+ return seed%100<chance?c:null;
 }

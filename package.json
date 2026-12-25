@@ -1,6 +1,6 @@
 {
   "name": "whale-dialogue",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "private": true,
   "license": "AGPL-3.0-only",
   "engines": {
@@ -8,7 +8,8 @@
   },
   "scripts": {
     "build": "python tools/build.py",
-    "test": "node --test test/dialogue.test.cjs",
-    "demo": "node tools/demo.cjs"
+    "test": "node --test test/dialogue.test.cjs test/decision.test.cjs",
+    "demo": "node tools/demo.cjs",
+    "panel": "node tools/panel.cjs --open"
   }
 }

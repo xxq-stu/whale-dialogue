@@ -4,7 +4,7 @@
 
 1. 修改 src 下的源码。表达技巧的 id 需要稳定且唯一。signals 是字面短语，how 只写一种可执行的表达建议。
 2. 在 test/dialogue.test.cjs 里增加一个应触发用例和一个容易误判的反例。测试判断行为和边界，不限定具体台词。
-3. 运行 python tools/build.py 和 node --test test/dialogue.test.cjs。增加技巧条目时同步修改数量断言和说明。
+3. 运行 python tools/build.py 和 node --test test/dialogue.test.cjs test/decision.test.cjs。增加技巧条目时同步修改数量断言和说明。
 4. 提交源码和测试，跳过 dist 及个人配置。在 PR 中写明影响哪些场景、用什么方法验证、还有哪些限制。
 
 请只贡献有权公开的内容，项目许可证为 AGPL-3.0-only。
